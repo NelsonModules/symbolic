@@ -43,41 +43,13 @@ function r = applySymFun(obj, idx)
 end
 %=============================================================================
 function r = indexSym(obj, idx)
+  % Index a numeric map of the elements: Nelson then handles colons, logical
+  % masks, vectors and out of range errors.
   b = sym_backend();
-  h = obj.PyObj;
-  if numel(idx) == 1
-    k = idx{1};
-    if isColon(k)
-      r = sym.fromPy(b.helper.get_all_col(h));
-      return;
-    end
-    if ~isscalar(k)
-      parts = arrayfun(@(v) sym.fromPy(b.helper.get_linear(h, int32(v))), ...
-        k(:).', 'UniformOutput', false);
-      r = horzcat(parts{:});
-      return;
-    end
-    r = sym.fromPy(b.helper.get_linear(h, int32(k)));
-  elseif numel(idx) == 2
-    i = idx{1};
-    j = idx{2};
-    ci = isColon(i);
-    cj = isColon(j);
-    if ci && cj
-      r = sym.fromPy(h);
-    elseif ci
-      r = sym.fromPy(b.helper.get_col(h, int32(j)));
-    elseif cj
-      r = sym.fromPy(b.helper.get_row(h, int32(i)));
-    else
-      r = sym.fromPy(b.helper.get_item(h, int32(i), int32(j)));
-    end
-  else
-    error('symbolic:subsref:dims', 'Only linear or two-dimensional indexing is supported.');
-  end
-end
-%=============================================================================
-function tf = isColon(k)
-  tf = ischar(k) && strcmp(k, ':');
+  sz = size(obj);
+  map = reshape(1:prod(sz), sz);
+  J = map(idx{:});
+  r = sym.fromPy(b.helper.pick(obj.PyObj, num2cell(J(:).'), ...
+    int32(size(J, 1)), int32(size(J, 2))));
 end
 %=============================================================================

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xmldoc>
+  <copyright>Copyright (c) 2016-present Allan CORNET (Nelson)</copyright>
+  <language>en_US</language>
+  <keyword>find</keyword>
+  <short_description>Indices of the nonzero elements.</short_description>
+  <syntax>
+    <syntax_item>k = find(A)</syntax_item>
+    <syntax_item>[i, j] = find(A)</syntax_item>
+  </syntax>
+  <description>
+    <p>Indices of the nonzero elements. Values stay symbolic and exact where possible.</p>
+  </description>
+  <used_function>SymPy</used_function>
+  <bibliography>SymPy, https://www.sympy.org</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description/>
+      <example_item_data><![CDATA[% k = find(A)
+% [i, j] = find(A)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${symbolic}sym">sym</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

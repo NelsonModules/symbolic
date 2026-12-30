@@ -7,13 +7,20 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function c = coeffs(f, x)
+function [c, t] = coeffs(f, x)
   % COEFFS  Coefficients of a univariate polynomial, ascending powers.
+  %   [c, t] = coeffs(...) also returns the terms, highest degree first.
   b = sym_backend();
   if nargin < 2
     x = firstSymbol(toPy(f));
   else
     x = toPy(x);
+  end
+  if nargout > 1
+    res = b.helper.coeffs_terms(toPy(f), x).cell;
+    c = sym.fromPy(b.helper.hcat_any(res{1}));
+    t = sym.fromPy(b.helper.hcat_any(res{2}));
+    return;
   end
   lst = b.helper.coeffs_of(toPy(f), x, false).cell;
   if isempty(lst)

@@ -1,5 +1,4 @@
 {
-  "symbolic:backendMissing": "SymPy is required by the symbolic toolbox but could not be imported.\nInstall it in the Python interpreter used by Nelson, e.g.:\n    pip install sympy\nthen point Nelson to that interpreter with pyenv() if needed.\nUnderlying error: %s",
   "symbolic:digits:invalid": "digits expects a positive integer.",
   "symbolic:double:notNumeric": "Unable to convert a symbolic value with free variables to double.",
   "symbolic:subs:sizeMismatch": "OLD and NEW must have the same number of elements.",

@@ -14,6 +14,6 @@ function r = horzcat(varargin)
   for k = 1:numel(varargin)
     items{k} = toPy(varargin{k});
   end
-  r = sym.fromPy(b.helper.hcat(items));
+  r = sym.fromPy(b.helper.hcat_any(items));
 end
 %=============================================================================

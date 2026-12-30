@@ -42,7 +42,15 @@ function varargout = solve(varargin)
     else
       x = vars{1};
     end
-    sols = b.helper.solve_list(eqs{1}, x).cell;
+    try
+      sols = b.helper.solve_list(eqs{1}, x).cell;
+    catch me
+      if ~contains(me.message, 'NotImplementedError')
+        rethrow(me);
+      end
+      error('symbolic:solve:noExplicitSolution', '%s', ...
+        _('Unable to find an explicit solution. Try vpasolve.'));
+    end
     varargout{1} = packColumn(b, sols);
     return;
   end

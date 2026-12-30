@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = ge(a, b)
-  r = sym.fromPy(sym_backend().sympy.Ge(toPy(a), toPy(b)));
+  % GE  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('ge', toPy(a), toPy(b)));
 end
 %=============================================================================

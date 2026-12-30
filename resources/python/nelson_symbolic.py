@@ -12,7 +12,10 @@
 # (caret for powers, infix relational operators). Exact output is not a
 # contract: symbolic expressions have no unique canonical form.
 # =============================================================================
+import ast
+import math
 import warnings
+from fractions import Fraction
 
 import sympy
 from sympy.printing.str import StrPrinter
@@ -519,7 +522,20 @@ def fortran_str(expr):
 
 def vpasolve_list(eq, x, digits):
     """Numeric solutions of eq for x, evaluated to the given digits."""
-    sols = sympy.solve(sympy.sympify(eq), sympy.sympify(x))
+    e = sympy.sympify(eq)
+    x = sympy.sympify(x)
+    try:
+        sols = sympy.solve(e, x)
+    except NotImplementedError:
+        # No closed form: look for one numeric root from a few starting points.
+        if isinstance(e, sympy.Equality):
+            e = e.lhs - e.rhs
+        for start in (0, 1, -1, 0.5, 3, -3, 10, -10):
+            try:
+                return (sympy.nsolve(e, x, start, prec=int(digits)),)
+            except (ValueError, ZeroDivisionError, TypeError):
+                pass
+        return ()
     return tuple(sympy.N(s, int(digits)) for s in sols)
 
 
@@ -1337,3 +1353,336 @@ def inverse_laplace(F, s, t):
     e = e.replace(lambda a: isinstance(a, sympy.Heaviside),
                   lambda a: sympy.Integer(1))
     return e
+
+
+# --- element-wise operations, indexing and reductions -----------------------
+
+def _is_array(e):
+    return isinstance(e, (sympy.MatrixBase, sympy.NDimArray))
+
+
+def is_array(expr):
+    return _is_array(expr)
+
+
+def _cells(e):
+    """(rows, cols, column-major list) of an array or a scalar."""
+    if not _is_array(e):
+        return 1, 1, [e]
+    rows, cols = int(e.shape[0]), int(e.shape[1])
+    return rows, cols, [e[i, j] for j in range(cols) for i in range(rows)]
+
+
+def _build(rows, cols, values):
+    """Matrix from column-major values; an Array when it holds relations."""
+    if rows * cols == 0:
+        return sympy.Matrix(rows, cols, [])
+    if rows == 1 and cols == 1:
+        return values[0]
+    table = [[values[j * rows + i] for j in range(cols)] for i in range(rows)]
+    if all(isinstance(v, sympy.Expr) for v in values):
+        return sympy.Matrix(table)
+    return sympy.Array(table)
+
+
+def _round_half_away(v):
+    if not v.is_number:
+        return sympy.Function("round")(v)
+    return sympy.sign(v) * sympy.floor(sympy.Abs(v) + sympy.Rational(1, 2))
+
+
+def _fix(v):
+    if not v.is_number:
+        return sympy.Function("fix")(v)
+    return sympy.sign(v) * sympy.floor(sympy.Abs(v))
+
+
+_BINARY = {
+    "add": lambda a, b: a + b,
+    "sub": lambda a, b: a - b,
+    "mul": lambda a, b: a * b,
+    "div": lambda a, b: a / b,
+    "pow": lambda a, b: a ** b,
+    "eq": sympy.Eq,
+    "ne": sympy.Ne,
+    "lt": sympy.Lt,
+    "le": sympy.Le,
+    "gt": sympy.Gt,
+    "ge": sympy.Ge,
+    "max": sympy.Max,
+    "min": sympy.Min,
+}
+
+
+def elementwise(op, a, b):
+    """Apply a binary operator element by element, expanding size-1 dimensions."""
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    f = _BINARY[str(op)]
+    if not (_is_array(a) or _is_array(b)):
+        return f(a, b)
+    ra, ca, va = _cells(a)
+    rb, cb, vb = _cells(b)
+    if (ra != rb and 1 not in (ra, rb)) or (ca != cb and 1 not in (ca, cb)):
+        raise ValueError("Matrix dimensions must agree.")
+    rows = rb if ra == 1 else ra
+    cols = cb if ca == 1 else ca
+    values = [f(va[(j if ca > 1 else 0) * ra + (i if ra > 1 else 0)],
+                vb[(j if cb > 1 else 0) * rb + (i if rb > 1 else 0)])
+              for j in range(cols) for i in range(rows)]
+    return _build(rows, cols, values)
+
+
+def unary(op, a):
+    f = {"round": _round_half_away, "fix": _fix,
+         "lhs": lambda v: v.lhs, "rhs": lambda v: v.rhs}[str(op)]
+    rows, cols, values = _cells(sympy.sympify(a))
+    return _build(rows, cols, [f(v) for v in values])
+
+
+def pick(expr, indices, rows, cols):
+    """Elements of expr at the 1-based column-major indices, as rows x cols."""
+    values = _cells(sympy.sympify(expr))[2]
+    return _build(int(rows), int(cols), [values[int(k) - 1] for k in indices])
+
+
+def assign(expr, keys, rhs, rows, cols):
+    """Rebuild a matrix: key > 0 keeps an old element, key < 0 takes one of
+    rhs, key == 0 is a new zero element."""
+    old = _cells(sympy.sympify(expr))[2]
+    new = _cells(sympy.sympify(rhs))[2]
+    values = []
+    for key in keys:
+        k = int(key)
+        if k > 0:
+            values.append(old[k - 1])
+        elif k < 0:
+            values.append(new[-k - 1])
+        else:
+            values.append(sympy.Integer(0))
+    return _build(int(rows), int(cols), values)
+
+
+def hcat_any(items):
+    """[a, b, ...] for scalars, matrices and arrays of relations."""
+    parts = [sympy.sympify(x) for x in items]
+    if any(isinstance(x, sympy.MatrixExpr) for x in parts):
+        return hcat(parts)
+    blocks = [p for p in map(_cells, parts) if p[0] * p[1] > 0]
+    if not blocks:
+        return empty_matrix()
+    rows = blocks[0][0]
+    if any(b[0] != rows for b in blocks):
+        raise ValueError("Matrix dimensions must agree.")
+    values = [v for b in blocks for v in b[2]]
+    return _build(rows, sum(b[1] for b in blocks), values)
+
+
+def vcat_any(items):
+    parts = [sympy.sympify(x) for x in items]
+    if any(isinstance(x, sympy.MatrixExpr) for x in parts):
+        return vcat(parts)
+    blocks = [p for p in map(_cells, parts) if p[0] * p[1] > 0]
+    if not blocks:
+        return empty_matrix()
+    cols = blocks[0][1]
+    if any(b[1] != cols for b in blocks):
+        raise ValueError("Matrix dimensions must agree.")
+    values = [b[2][j * b[0] + i] for j in range(cols)
+              for b in blocks for i in range(b[0])]
+    return _build(sum(b[0] for b in blocks), cols, values)
+
+
+def left_divide(a, b):
+    """a \\ b."""
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    if not _is_array(a):
+        return elementwise("div", b, a)
+    b = _as_matrix(b)
+    if a.rows != b.rows:
+        raise ValueError("Matrix dimensions must agree.")
+    if a.rows == a.cols and sympy.simplify(a.det()) != 0:
+        x = a.LUsolve(b)
+    else:
+        x, free = a.gauss_jordan_solve(b)
+        x = x.subs({p: 0 for p in free})
+    x = x.applyfunc(sympy.simplify)
+    return x[0, 0] if x.shape == (1, 1) else x
+
+
+def right_divide(a, b):
+    """a / b."""
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    if not _is_array(b):
+        return elementwise("div", a, b)
+    x = left_divide(b.T, _as_matrix(a).T)
+    return _as_matrix(x).T if _is_array(x) else x
+
+
+def _truth(v):
+    if v is sympy.true or v is sympy.false:
+        return bool(v)
+    if v.is_number:
+        return v != 0
+    raise ValueError("Unable to convert a symbolic value to logical.")
+
+
+def reduce_dim(op, expr, dim):
+    """max, min, any and all along dim (0: first non-singleton dimension)."""
+    op = str(op)
+    rows, cols, values = _cells(sympy.sympify(expr))
+    dim = int(dim) or (2 if rows == 1 else 1)
+    if op in ("max", "min"):
+        if not values:
+            return empty_matrix()
+        f = lambda group: _BINARY[op](*group)
+    else:
+        agg = any if op == "any" else all
+        f = lambda group: sympy.Integer(int(agg(_truth(v) for v in group)))
+    if dim == 1:
+        return _build(1, cols, [f(values[j * rows:(j + 1) * rows]) for j in range(cols)])
+    if dim == 2:
+        return _build(rows, 1, [f(values[i::rows]) for i in range(rows)])
+    return sympy.sympify(expr)
+
+
+def nonzero_mask(expr):
+    """(rows, cols, column-major 0/1 buffer) of the nonzero elements."""
+    rows, cols, values = _cells(sympy.sympify(expr))
+    return (float(rows), float(cols),
+            _array.array("d", [0.0 if v == 0 or v is sympy.false else 1.0 for v in values]))
+
+
+def flags(expr, kind):
+    """(rows, cols, column-major 0/1 buffer) of isnan / isinf / isreal."""
+    rows, cols, values = _cells(sympy.sympify(expr))
+    test = {
+        "nan": lambda v: v is sympy.nan,
+        "inf": lambda v: v in (sympy.oo, -sympy.oo, sympy.zoo),
+        "real": lambda v: bool(v.is_extended_real),
+    }[str(kind)]
+    return (float(rows), float(cols),
+            _array.array("d", [1.0 if test(v) else 0.0 for v in values]))
+
+
+def same(a, b, nan_equal):
+    a, b = sympy.sympify(a), sympy.sympify(b)
+    ra, ca, va = _cells(a)
+    rb, cb, vb = _cells(b)
+    if (ra, ca) != (rb, cb):
+        return False
+    if not nan_equal and any(v is sympy.nan for v in va + vb):
+        return False
+    return all(x == y for x, y in zip(va, vb))
+
+
+def always(expr):
+    """(rows, cols, column-major 0/1 buffer) of is_always on every element."""
+    rows, cols, values = _cells(sympy.sympify(expr))
+    return (float(rows), float(cols),
+            _array.array("d", [1.0 if is_always(v) else 0.0 for v in values]))
+
+
+def linspace_row(a, b, n):
+    a, b, n = sympy.sympify(a), sympy.sympify(b), int(n)
+    if n == 1:
+        return b
+    return _build(1, max(n, 0), [a + (b - a) * sympy.Rational(k, n - 1) for k in range(n)])
+
+
+def colon_row(a, step, b):
+    a, step, b = sympy.sympify(a), sympy.sympify(step), sympy.sympify(b)
+    count = 0 if step == 0 else max(int(sympy.floor((b - a) / step)) + 1, 0)
+    return _build(1, count, [a + k * step for k in range(count)])
+
+
+def symbol_matrix(name, rows, cols):
+    name, rows, cols = str(name), int(rows), int(cols)
+    if rows == 1 or cols == 1:
+        names = ["%s%d" % (name, k + 1) for k in range(rows * cols)]
+    else:
+        names = ["%s%d_%d" % (name, i + 1, j + 1)
+                 for j in range(cols) for i in range(rows)]
+    return _build(rows, cols, [sympy.Symbol(n) for n in names])
+
+
+def exact_number(x):
+    """Exact form of a double: p/q, p*pi/q or sqrt(p/q) when it matches."""
+    x = float(x)
+    r = Fraction(x).limit_denominator(10 ** 6)
+    if float(r) == x:
+        return sympy.Rational(r.numerator, r.denominator)
+    q = Fraction(x / math.pi).limit_denominator(10 ** 5)
+    if q and math.isclose(float(q) * math.pi, x, rel_tol=4e-16):
+        return sympy.Rational(q.numerator, q.denominator) * sympy.pi
+    s = Fraction(x * x).limit_denominator(10 ** 5) if abs(x) < 1e150 else 0
+    if s and math.isclose(math.sqrt(s), abs(x), rel_tol=4e-16):
+        root = sympy.sqrt(sympy.Rational(s.numerator, s.denominator))
+        return root if x > 0 else -root
+    return sympy.nsimplify(x, rational=True)
+
+
+def parse_expr(text):
+    """sympify() that also reads ==, ~=, <, <=, > and >= as relations."""
+    text = str(text)
+    depth = 0
+    for k, c in enumerate(text):
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif depth == 0:
+            for token, f in (("==", sympy.Eq), ("~=", sympy.Ne), ("!=", sympy.Ne),
+                             ("<=", sympy.Le), (">=", sympy.Ge),
+                             ("<", sympy.Lt), (">", sympy.Gt)):
+                if text.startswith(token, k):
+                    return f(sympy.sympify(text[:k]), sympy.sympify(text[k + len(token):]))
+    return sympy.sympify(text)
+
+
+def coeffs_terms(expr, x):
+    """(coefficients, terms) of a polynomial in x, highest degree first."""
+    x = sympy.sympify(x)
+    terms = sympy.Poly(sympy.sympify(expr), x).terms()
+    return (tuple(c for _, c in terms), tuple(x ** m[0] for m, _ in terms))
+
+
+# --- save and load ----------------------------------------------------------
+
+# Only these constructors may receive text: others would evaluate it.
+_TEXT_CONSTRUCTORS = ("Symbol", "Dummy", "Function", "Float", "MatrixSymbol", "Str")
+
+
+def to_text(expr):
+    return sympy.srepr(sympy.sympify(expr))
+
+
+def from_text(text):
+    """Rebuild an expression from to_text() without eval(): a saved file must
+    not be able to run Python code."""
+    def build(node, textual=False):
+        if isinstance(node, ast.Constant):
+            if isinstance(node.value, str) and not textual:
+                raise ValueError("Invalid saved symbolic value.")
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -build(node.operand)
+        if isinstance(node, (ast.List, ast.Tuple)):
+            items = [build(e) for e in node.elts]
+            return items if isinstance(node, ast.List) else tuple(items)
+        if isinstance(node, ast.Name):
+            value = getattr(sympy, node.id, None)
+            if isinstance(value, sympy.Basic):
+                return value
+            if isinstance(value, type) and issubclass(
+                    value, (sympy.Basic, sympy.MatrixBase)):
+                return value
+        if isinstance(node, ast.Call):
+            f = build(node.func)
+            named = isinstance(node.func, ast.Name) and node.func.id in _TEXT_CONSTRUCTORS
+            args = [build(a, named) for a in node.args]
+            kwargs = {k.arg: build(k.value) for k in node.keywords if k.arg}
+            if isinstance(f, type) or isinstance(f, sympy.core.function.UndefinedFunction):
+                return f(*args, **kwargs)
+        raise ValueError("Invalid saved symbolic value.")
+    return build(ast.parse(str(text), mode="eval").body)
+

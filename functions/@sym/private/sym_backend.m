@@ -20,10 +20,35 @@ function b = sym_backend()
     b = cached;
     return;
   end
+  executable = symbolic.internal.python_executable();
+  try
+    % Packages installed in the user folder by symbolic.install() come first.
+    [userDir, isLocal] = symbolic.internal.user_packages();
+    pyrun("import sys as __nlsym_sys__");
+    if isLocal
+      pyrun("if __nlsym_user__ not in __nlsym_sys__.path: __nlsym_sys__.path.insert(0, __nlsym_user__)", ...
+        '__nlsym_user__', userDir);
+    end
+  catch me
+    error('symbolic:PythonNotFound', '%s', [_('Python could not be started. Check the environment selected with pyenv:'), char(10), ...
+      '  ', executable, char(10), me.message]);
+  end
+  % Nelson 2.0 runs the base Python even when pyenv selects a virtual environment.
+  if verLessThan('nelson', '2.1.0')
+    symbolic.internal.add_venv_packages(executable);
+  end
   try
     sp = pyrun('import sympy as ___nlsym_sympy', '___nlsym_sympy');
   catch me
-    error('symbolic:backendMissing', 'SymPy is required by the symbolic toolbox but could not be imported.\nInstall it in the Python interpreter used by Nelson, e.g.:\n    pip install sympy\nthen point Nelson to that interpreter with pyenv() if needed.\nUnderlying error: %s', me.message);
+    % Without pip, the advice to run symbolic.install() would lead nowhere.
+    symbolic.internal.check_pip(executable);
+    % Keep the Python error itself, not the whole traceback.
+    lines = strsplit(strtrim(me.message), char(10));
+    error('symbolic:backendMissing', '%s', [_('SymPy must be installed in the Python environment.'), char(10), ...
+      _('Install it from Nelson with:'), char(10), '  symbolic.install()', char(10), ...
+      _('or manually with:'), char(10), ...
+      '  "', executable, '" -m pip install sympy', char(10), ...
+      strtrim(lines{end})]);
   end
   here = fileparts(mfilename('fullpath'));
   moduleRoot = fileparts(fileparts(fileparts(here)));

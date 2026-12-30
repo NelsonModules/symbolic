@@ -19,6 +19,11 @@ function h = scalarToPy(x)
     h = scalarToPy(real(x)) + scalarToPy(imag(x)) * sp.I;
     return;
   end
+  if isinteger(x)
+    % No conversion: int64 would saturate large unsigned values.
+    h = sp.Integer(x);
+    return;
+  end
   if ~isfinite(x)
     if isnan(x)
       h = sp.nan;
@@ -30,13 +35,15 @@ function h = scalarToPy(x)
     return;
   end
   if floor(x) == x
-    h = sp.Integer(int64(x));
-  elseif x == pi
-    h = sp.pi;
-  elseif x == -pi
-    h = -sp.pi;
-  else
+    if abs(x) < 9e18
+      h = sp.Integer(int64(x));
+    else
+      h = sp.Integer(sprintf('%.0f', double(x)));
+    end
+  elseif isa(x, 'single')
     h = sp.nsimplify(x, pyargs('rational', true));
+  else
+    h = sym_backend().helper.exact_number(x);
   end
 end
 %=============================================================================

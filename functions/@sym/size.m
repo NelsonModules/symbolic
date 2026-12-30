@@ -12,7 +12,11 @@ function varargout = size(obj, dim)
   s = sym_backend().helper.shape_of(obj.PyObj).cell;
   sz = [double(s{1}), double(s{2})];
   if nargin > 1
-    varargout{1} = sz(dim);
+    if dim > 2
+      varargout{1} = 1;
+    else
+      varargout{1} = sz(dim);
+    end
     return;
   end
   if nargout <= 1

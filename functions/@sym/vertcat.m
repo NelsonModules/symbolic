@@ -14,6 +14,6 @@ function r = vertcat(varargin)
   for k = 1:numel(varargin)
     items{k} = toPy(varargin{k});
   end
-  r = sym.fromPy(b.helper.vcat(items));
+  r = sym.fromPy(b.helper.vcat_any(items));
 end
 %=============================================================================

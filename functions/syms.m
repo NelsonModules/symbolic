@@ -19,7 +19,7 @@ function syms(varargin)
   end
   keywords = { 'real', 'positive', 'negative', 'integer', 'rational', ...
     'complex', 'nonnegative', 'nonpositive', 'nonzero', 'finite', ...
-    'imaginary', 'even', 'odd', 'prime', 'irrational', 'noninteger' };
+    'imaginary', 'even', 'odd', 'prime', 'irrational', 'noninteger', 'clear' };
   names = {};
   assumptions = {};
   funcs = {};

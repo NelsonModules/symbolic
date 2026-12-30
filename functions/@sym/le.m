@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = le(a, b)
-  r = sym.fromPy(sym_backend().sympy.Le(toPy(a), toPy(b)));
+  % LE  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('le', toPy(a), toPy(b)));
 end
 %=============================================================================

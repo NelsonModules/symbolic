@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = ne(a, b)
-  r = sym.fromPy(sym_backend().sympy.Ne(toPy(a), toPy(b)));
+  % NE  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('ne', toPy(a), toPy(b)));
 end
 %=============================================================================

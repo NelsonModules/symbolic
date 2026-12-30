@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = lt(a, b)
-  r = sym.fromPy(sym_backend().sympy.Lt(toPy(a), toPy(b)));
+  % LT  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('lt', toPy(a), toPy(b)));
 end
 %=============================================================================

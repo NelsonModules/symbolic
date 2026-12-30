@@ -9,7 +9,7 @@
 %=============================================================================
 function tf = isAlways(cond)
   % ISALWAYS  Test whether a symbolic condition holds for all values.
-  b = sym_backend();
-  tf = logical(b.helper.is_always(toPy(cond)));
+  res = sym_backend().helper.always(toPy(cond)).cell;
+  tf = logical(reshape(double(res{3}), [double(res{1}), double(res{2})]));
 end
 %=============================================================================

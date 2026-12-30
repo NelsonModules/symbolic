@@ -34,7 +34,7 @@
     </example_item>
   </examples>
   <see_also>
-    <see_also_item><link linkend="${symbolic}eye">eye</link></see_also_item>
+    <see_also_item><link linkend="${symbolic}trace">trace</link></see_also_item>
   </see_also>
   <history>
     <history_item>

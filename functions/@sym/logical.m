@@ -8,8 +8,8 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function tf = logical(obj)
-  % LOGICAL  Reduce a symbolic relational/boolean to a logical when decidable.
-  b = sym_backend();
-  tf = b.helper.is_always(obj.PyObj);
+  % LOGICAL  Reduce symbolic relations to logical values.
+  res = sym_backend().helper.always(obj.PyObj).cell;
+  tf = logical(reshape(double(res{3}), [double(res{1}), double(res{2})]));
 end
 %=============================================================================

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = plus(a, b)
-  r = sym.fromPy(toPy(a) + toPy(b));
+  % PLUS  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('add', toPy(a), toPy(b)));
 end
 %=============================================================================

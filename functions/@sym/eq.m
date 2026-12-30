@@ -8,8 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = eq(a, b)
-  % EQ  Build a symbolic equation a == b (not a logical).
-  sp = sym_backend().sympy;
-  r = sym.fromPy(sp.Eq(toPy(a), toPy(b)));
+  % EQ  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('eq', toPy(a), toPy(b)));
 end
 %=============================================================================

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = times(a, b)
-  r = sym.fromPy(toPy(a) * toPy(b));
+  % TIMES  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('mul', toPy(a), toPy(b)));
 end
 %=============================================================================

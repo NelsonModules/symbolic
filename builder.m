@@ -8,13 +8,27 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % This module is macros-only (builtin: false): there is no C/C++ to compile.
-% The build step only generates the help archives (.nhz) from the help XML so
-% that the package manager can deploy them into the documentation browser.
+% The build step checks the Python dependencies (SymPy is installed with pip when
+% missing) and generates the help archives (.nhz) from the help XML so that the
+% package manager can deploy them into the documentation browser.
 this_dir = [fileparts(mfilename('fullpath')), '/'];
 added_here = ~ismodule('symbolic');
 if added_here
   addmodule(this_dir, 'symbolic');
 end
+%=============================================================================
+fprintf(_('Checking Python dependencies for ''%s''.\n'), 'symbolic');
+python_exe = symbolic.internal.python_executable();
+[user_dir, is_local] = symbolic.internal.user_packages();
+if ~is_local
+  user_dir = '';
+end
+if ~symbolic.internal.importable(python_exe, user_dir)
+  fprintf(_('SymPy not found in the Python environment; installing it with pip ...\n'));
+  symbolic.install();
+end
+clear python_exe user_dir is_local;
+%=============================================================================
 try
   buildhelp('symbolic');
 catch buildhelp_error

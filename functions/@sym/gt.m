@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = gt(a, b)
-  r = sym.fromPy(sym_backend().sympy.Gt(toPy(a), toPy(b)));
+  % GT  Element-wise operator, with implicit expansion.
+  r = sym.fromPy(sym_backend().helper.elementwise('gt', toPy(a), toPy(b)));
 end
 %=============================================================================

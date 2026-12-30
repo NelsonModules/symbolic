@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = lhs(e)
-  r = sym.fromPy(toPy(e).lhs);
+  % LHS  Left side of an equation or inequality, element by element.
+  r = sym.fromPy(sym_backend().helper.unary('lhs', toPy(e)));
 end
 %=============================================================================

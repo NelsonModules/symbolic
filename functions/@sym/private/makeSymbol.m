@@ -15,6 +15,19 @@ function h = makeSymbol(name, assumptions)
     h = sp.Symbol(name);
     return;
   end
+  known = {'real', 'positive', 'negative', 'integer', 'rational', 'complex', ...
+    'nonnegative', 'nonpositive', 'nonzero', 'finite', 'imaginary', 'even', ...
+    'odd', 'prime', 'irrational', 'noninteger'};
+  assumptions = cellfun(@char, assumptions, 'UniformOutput', false);
+  if any(strcmp(assumptions, 'clear'))
+    h = sp.Symbol(name);
+    return;
+  end
+  for k = 1:numel(assumptions)
+    if ~any(strcmp(assumptions{k}, known))
+      error('symbolic:sym:unknownAssumption', '%s', [_('Unknown assumption: '), assumptions{k}]);
+    end
+  end
   kv = cell(1, 2 * numel(assumptions));
   for k = 1:numel(assumptions)
     kv{2 * k - 1} = char(assumptions{k});

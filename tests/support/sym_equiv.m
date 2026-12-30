@@ -11,7 +11,8 @@ function sym_equiv(a, b)
   % SYM_EQUIV  Assert that two symbolic values are mathematically equivalent.
   %   Equivalence is decided by simplification of (a - b), not by exact
   %   display: symbolic results have no single canonical form.
-  if ~isAlways(sym(a) == sym(b))
+  ok = isAlways(sym(a) == sym(b));
+  if ~all(ok(:))
     error('symbolic:test:notEquivalent', ...
       'Expected symbolic equivalence: %s vs %s', char(sym(a)), char(sym(b)));
   end

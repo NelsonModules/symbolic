@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function r = mrdivide(a, b)
-  r = sym.fromPy(toPy(a) / toPy(b));
+  % MRDIVIDE  Solve r * b = a.
+  r = sym.fromPy(sym_backend().helper.right_divide(toPy(a), toPy(b)));
 end
 %=============================================================================

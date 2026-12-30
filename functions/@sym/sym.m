@@ -33,7 +33,13 @@ classdef sym
       end
       if ischar(x) || (isstring(x) && isscalar(x))
         name = char(x);
-        if isvarname(name)
+        if isvarname(name) && ~isempty(varargin) && isnumeric(varargin{1})
+          dims = double(varargin{1});
+          if isscalar(dims)
+            dims = [dims, dims];
+          end
+          obj.PyObj = sym_backend().helper.symbol_matrix(name, int32(dims(1)), int32(dims(2)));
+        elseif isvarname(name)
           constantHandle = [];
           if isempty(varargin)
             constantHandle = constantFor(name);
@@ -47,7 +53,7 @@ classdef sym
           if ~isempty(varargin)
             error('symbolic:sym:assumptionOnExpression', 'Assumptions can only be attached to a symbolic variable name.');
           end
-          obj.PyObj = sym_backend().sympy.sympify(name);
+          obj.PyObj = sym_backend().helper.parse_expr(name);
         end
         return;
       end
@@ -60,6 +66,38 @@ classdef sym
         return;
       end
       error('symbolic:sym:unsupportedInput', 'Unsupported input type for sym().');
+    end
+  end
+  methods
+    function s = saveObjectImpl(obj)
+      % The Python object cannot be saved: keep its textual form.
+      % saveObjectImpl exists in every supported Nelson, unlike saveobj.
+      s = struct('expression', '', 'arguments', {{}});
+      if isempty(obj.PyObj)
+        return;
+      end
+      helper = sym_backend().helper;
+      s.expression = char(helper.to_text(obj.PyObj));
+      for k = 1:numel(obj.Vars)
+        s.arguments{k} = char(helper.to_text(obj.Vars{k}));
+      end
+    end
+  end
+  methods (Static)
+    function obj = loadObjectImpl(s)
+      obj = sym();
+      if ~isstruct(s) || isempty(s.expression)
+        return;
+      end
+      helper = sym_backend().helper;
+      obj.PyObj = helper.from_text(s.expression);
+      if ~isempty(s.arguments)
+        args = cell(1, numel(s.arguments));
+        for k = 1:numel(args)
+          args{k} = helper.from_text(s.arguments{k});
+        end
+        obj.Vars = args;
+      end
     end
   end
   methods (Static, Hidden)

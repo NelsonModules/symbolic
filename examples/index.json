@@ -1,0 +1,13 @@
+{"schemaVersion":1,"examples":[
+{"file":"symbolic_intro.m","title":"Getting started with symbolic math","description":"Create symbolic variables, manipulate expressions, substitute, differentiate, integrate and solve.","tags":["symbolic","sym","syms","diff","int","solve"],"requirements":[]},
+{"file":"calculus_demo.m","title":"Symbolic calculus","description":"Derivatives, indefinite and definite integrals, limits, Taylor series and infinite sums.","tags":["diff","int","limit","taylor","symsum"],"requirements":[]},
+{"file":"series_limits_demo.m","title":"Series, limits and approximations","description":"Limits, Taylor series, closed-form infinite sums and Pade approximants.","tags":["limit","taylor","symsum","pade"],"requirements":[]},
+{"file":"solve_equations_demo.m","title":"Solving equations","description":"Algebraic equations and systems, numeric roots with vpasolve, and a differential equation with dsolve.","tags":["solve","vpasolve","dsolve"],"requirements":[]},
+{"file":"linear_algebra_demo.m","title":"Symbolic linear algebra","description":"Determinant, trace, inverse, characteristic polynomial and eigenvalues of symbolic matrices.","tags":["det","inv","eig","charpoly"],"requirements":[]},
+{"file":"transforms_demo.m","title":"Integral transforms and code generation","description":"Laplace transforms, converting to a function handle, and generating C and LaTeX.","tags":["laplace","ilaplace","matlabFunction","ccode","latex"],"requirements":[]},
+{"file":"special_functions_demo.m","title":"Special functions","description":"Gamma, zeta, error and Bessel functions, plus Whittaker functions evaluated to high precision.","tags":["gamma","zeta","besselj","whittakerW","vpa"],"requirements":[]},
+{"file":"assumptions_demo.m","title":"Assumptions","description":"Attach assumptions to variables and see how simplification changes.","tags":["assume","assumeAlso","assumptions","simplify"],"requirements":[]},
+{"file":"number_theory_demo.m","title":"Number theory","description":"Prime factorization, primality, combinatorics, gcd, lcm and harmonic numbers.","tags":["factor","isprime","nchoosek","gcd","lcm"],"requirements":[]},
+{"file":"code_generation_demo.m","title":"Code generation","description":"Convert a symbolic expression to a function handle and to C, Fortran and LaTeX.","tags":["matlabFunction","ccode","fortran","latex"],"requirements":[]},
+{"file":"symbolic_plot_demo.m","title":"Plotting symbolic expressions","description":"fplot, fsurf, fcontour and fplot3 of symbolic expressions.","tags":["fplot","fsurf","fcontour","fplot3"],"requirements":["graphics"]}
+]}

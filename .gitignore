@@ -1,0 +1,8 @@
+# Python bytecode cache produced when the helper module is imported.
+__pycache__/
+*.pyc
+
+# Nelson package manager and help build artifacts.
+*.nmz
+*.nhz
+module-lock.json

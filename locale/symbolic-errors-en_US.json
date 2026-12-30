@@ -1,0 +1,13 @@
+{
+  "symbolic:backendMissing": "SymPy is required by the symbolic toolbox but could not be imported.\nInstall it in the Python interpreter used by Nelson, e.g.:\n    pip install sympy\nthen point Nelson to that interpreter with pyenv() if needed.\nUnderlying error: %s",
+  "symbolic:digits:invalid": "digits expects a positive integer.",
+  "symbolic:double:notNumeric": "Unable to convert a symbolic value with free variables to double.",
+  "symbolic:subs:sizeMismatch": "OLD and NEW must have the same number of elements.",
+  "symbolic:subsref:argCount": "Wrong number of arguments for this symbolic function.",
+  "symbolic:subsref:cellIndex": "{} indexing is not supported for sym.",
+  "symbolic:subsref:dims": "Only linear or two-dimensional indexing is supported.",
+  "symbolic:sym:assumptionOnExpression": "Assumptions can only be attached to a symbolic variable name.",
+  "symbolic:sym:unsupportedInput": "Unsupported input type for sym().",
+  "symbolic:sympref:unknown": "Unknown preference: %s",
+  "symbolic:syms:invalidArgument": "syms arguments must be character vectors or string scalars."
+}

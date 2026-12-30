@@ -1,0 +1,6 @@
+# Normalize line endings: keep LF in the repository for text sources.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.nmz binary

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xmldoc>
+  <copyright>Copyright (c) 2016-present Allan CORNET (Nelson)</copyright>
+  <language>en_US</language>
+  <keyword>symsum</keyword>
+  <short_description>Symbolic summation over an index.</short_description>
+  <syntax>
+    <syntax_item>symsum(f, k, a, b)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>varargin</param_name>
+      <param_description>symbolic and numeric arguments</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>varargout</param_name>
+      <param_description>symbolic result</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>Symbolic summation over an index.</p>
+    <p>Correctness is validated by mathematical equivalence, not by exact
+    display: symbolic expressions have no single canonical form.</p>
+  </description>
+  <used_function>SymPy</used_function>
+  <bibliography>SymPy, https://www.sympy.org</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description/>
+      <example_item_data><![CDATA[syms k; symsum(k, k, 1, 4)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item><link linkend="${symbolic}symprod">symprod</link></see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>1.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
